@@ -10,7 +10,7 @@ d=json.load(open(p+'/'+f))
 t=d['timestamps'];y=[log10(v)for v in d['values']]
 v=[M(y[max(0,k-1):k+2])for k in range(len(y))]
 s=sorted(v)
-g,c=max((s[i+1]-s[i],s[i])for i in range(len(s)-1))
+g,c=max((s[i+1]-s[i],s[i])for i in range(len(s)-1))if len(s)>1 else(0,0)
 k=[a>c for a in v]if g>.15 else[1]*len(y)
 ta=[a for a,b in zip(t,k)if b];ys=[a for a,b in zip(v,k)if b];yr=[a for a,b in zip(y,k)if b]
 n=len(ta)
