@@ -1,70 +1,51 @@
-import json,os
-from math import log10
-from statistics import*
-M=median
-E=os.environ
-p=E.get('MAKEFUN_INPUT_DIR','/input')
-q=E.get('MAKEFUN_OUTPUT_DIR','/output')
-f=[x for x in os.listdir(p)if x.endswith('.in')][0]
-d=json.load(open(p+'/'+f))
-t=d['timestamps'];y=[log10(v)for v in d['values']]
-v=[M(y[max(0,k-1):k+2])for k in range(len(y))]
-s=sorted(v)
-g,c=max((s[i+1]-s[i],s[i])for i in range(len(s)-1))if len(s)>1 else(0,0)
-k=[a>c for a in v]if g>.15 else[1]*len(y)
-ta=[a for a,b in zip(t,k)if b];ys=[a for a,b in zip(v,k)if b];yr=[a for a,b in zip(y,k)if b]
-n=len(ta)
-L='insufficient_data';O=None
-if n>=15 and ta[-1]-ta[0]>=14:
- B=[M(ys[j:j+5])for j in range(0,n,5)];T=[ta[j]for j in range(0,n,5)];m=len(B);b=M(B[:3])
- D=None
- for j in range(2,m-1):
-  if B[j]>b+.06 and B[j+1]>b+.06:D=j;break
- def C(o):
-  P=ta[o-1]if o else ta[o]
-  return 2<=n-o<=5 and ta[-1]-(P+ta[o])/2<7
- def H(o,w):
-  a=ys[o:];h=max(1,len(a)//3);d=M(a[h:2*h]or a);l=M(yr[-7:]);r=yr[o:];z=sorted(r);u=max(z[-2]if len(z)>1 else z[-1],max(a))
-  if u-l>=.5*(u-w) and u-w>=.15:return'spike_recovery'
-  if l-w>=.06:return'sustained_rise' if l-d>=.06 else'step_stable'
-  return'no_change'
- def X(a,h):
-  for j in range(a,n-5):
-   if M(ys[j:j+3])>h and M(ys[j+3:j+6])>h:return j
- if D is None:
-  L='no_change'
-  if max(ys)-b>=.15:
-   j=max(range(n),key=lambda i:ys[i]);a=j
-   while a>0 and ys[a-1]>b+.06:a-=1
-   if a:
-    if C(a):L='insufficient_data'
-    else:
-     w=M(ys[:a])if a>=6 else b
-     if H(a,w)=='spike_recovery':L='spike_recovery';O=ta[a]
- else:
-  S=lambda n,T,Q,Y,W,V:V-Y*Y/n-(W-T*Y/n)**2/(Q-T*T/n)
-  A=sum(T);Q=sum(x*x for x in T);Y=sum(B);W=sum(a*c for a,c in zip(T,B));V=sum(c*c for c in B)
-  a=c=d=e=z=0;h=0;r=0;Z=1e99
-  for j in range(m):
-   if 3<=j<m-2:
-    s=S(h,a,c,d,e,z)+S(m-h,A-a,Q-c,Y-d,W-e,V-z)
-    if s<Z:Z=s;r=j
-   x=T[j];g=B[j];a+=x;c+=x*x;d+=g;e+=x*g;z+=g*g;h+=1
-  R=T[r]
-  w=[u for u2,u in zip(ta,ys) if R-25<=u2<=R-10]
-  l=M(w)if w else b
-  j0=0
-  while j0<n and ta[j0]<R-25:j0+=1
-  o=X(j0,l+.03)
-  if o is None:o=r*5
-  w2=M(ys[:o])if o>=6 else b
-  if C(o):L='insufficient_data'
+import json,math as m,os
+d=lambda a:sorted(a)[len(a)//2]
+def s(t,v):
+ l=[m.log10(x)for x in v]
+ a=sorted(l)
+ g,j=max((D-c,k)for k,(c,D)in enumerate(zip(a,a[1:])))
+ h=a[j]if g>.15 else-1e9
+ A=[(x,y)for x,y in zip(t,l)if y>h]
+ n=len(A)
+ if n<15 or A[-1][0]-A[0][0]<14:return'insufficient_data',None
+ T=[x for x,_ in A];X=[y for _,y in A]
+ B=[(A[k][0],d([y for _,y in A[k:k+5]]))for k in range(0,n,5)]
+ Y=[y for _,y in B]
+ b=d(Y[:3]);e=d(Y[-3:]);p=max(Y);q=Y.index(p)
+ Z=[-9]+X+[-9]
+ E=[A[k][0]for k in range(n)if X[k]>b+.06 and(Z[k]>b+.06 or Z[k+2]>b+.06)]
+ if 2<=len(E)<=5 and A[-1][0]-E[0]<7:return'insufficient_data',None
+ M=[d(X[max(0,i-1):i+2])for i in range(n)]
+ N=list(zip(T,M))
+ def C(L,U,a=0,I=1):
+  for k in range(a,len(L)-1):
+   if L[k][1]>=U and L[k+1][1]>=U:
+    if k and L[k-1][1]<U and L[k][1]>L[k-1][1] and I:
+     f=(U-L[k-1][1])/(L[k][1]-L[k-1][1]);return L[k-1][0]+f*(L[k][0]-L[k-1][0])
+    return L[k][0]
+ if e-b>.05 or p-b>.2:
+  r=C(B,b+.25*(e-b),0,0)or B[0][0]
+  F=lambda x:next((k for k in range(n)if T[k]>=x),0)
+  z=F(r-10);w=F(r-25)
+  if q<len(B)-2 and p-e>.15:L='spike_recovery';U=b+.5*(p-b);a=z
   else:
-   L=H(o,w2)
-   if L=='step_stable':
-    l2=M(ys[-7:]);h2=w2+.5*(l2-w2);a2=X(j0,h2)
-    if a2 is not None and not C(a2):
-     w3=M(ys[:a2])if a2>=6 else b
-     if H(a2,w3)=='step_stable':o=a2;w2=w3
-   O=ta[o] if L!='no_change' else None
-json.dump({'label':L,'onset_time':O},open(q+'/'+f[:-3]+'.out','w'))
+   P=[(x,y)for x,y in B if x>=r]
+   R=0
+   if len(P)>=2:
+    sl=(P[-1][1]-P[0][1])/(P[-1][0]-P[0][0])if P[-1][0]>P[0][0] else 0
+    R=sl>.007
+   if R:
+    lb=[y for x,y in B if r-25<=x<=r-10]
+    L='sustained_rise';U=(d(lb)if lb else b)+.03;a=w
+   else:L='step_stable';U=b+.5*(e-b);a=z
+  o=C(N,U,a)
+  return L,o if o is not None else r
+ p3=max(M);i3=M.index(p3)
+ if p3-b>.15 and p3-e>.1 and i3<n-5:
+  o=C(N,b+.5*(p3-b))
+  return'spike_recovery',o if o is not None else A[i3][0]
+ return'no_change',None
+G=os.environ.get;i=G('MAKEFUN_INPUT_DIR','/input');O=G('MAKEFUN_OUTPUT_DIR','/output')
+f=[x for x in os.listdir(i)if'.in'in x][0]
+y=json.load(open(i+'/'+f));L,a=s(y['timestamps'],y['values'])
+json.dump({'label':L,'onset_time':a},open(O+'/'+f[:-3]+'.out','w'))
