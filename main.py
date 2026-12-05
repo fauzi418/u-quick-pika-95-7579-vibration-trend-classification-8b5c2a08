@@ -1,65 +1,70 @@
-import json,math,os
-from statistics import median as M
-I=os.getenv('MAKEFUN_INPUT_DIR','/input');O=os.getenv('MAKEFUN_OUTPUT_DIR','/output')
-f=os.listdir(I)[0]
-d=json.load(open(I+'/'+f));t=d['timestamps'];y=[math.log10(v)for v in d['values']];N=len(y)
-S=[M(y[max(0,k-1):k+2])for k in range(N)]
-R=[M(y[k-1:k+2])if 0<k<N-1 and abs(y[k]-y[k-1])>.5 and abs(y[k]-y[k+1])>.5 else v for k,v in enumerate(y)]
-s=sorted(S);g=gi=0
-for i in range(N-1):
- if(q:=s[i+1]-s[i])>g:g,gi=q,i
-K=[1]*N
-if g>.15:
- F=s[gi]
- if(m:=max(a for a,b in zip(t,S)if b<=F))>min(a for a,b in zip(t,S)if b>F)or m>t[-1]-14:K=[b>F for b in S]
-T,Y,W=([a for a,b in zip(x,K)if b]for x in(t,S,R));n=len(T)
-def E(l,o):
- json.dump({'label':l,'onset_time':o},open(O+'/'+f[:-3]+'.out','w'));exit()
-if n<15 or T[-1]-T[0]<14:E('insufficient_data',None)
-A=[0.];B=[0.];C=[0.];D=[0.];F=[0.]
-for a,b in zip(T,Y):
- for X,v in((A,a),(B,a*a),(C,b),(D,a*b),(F,b*b)):X+=[X[-1]+v]
-def G(a,b):
- u,v,w,x,z=(X[b]-X[a]for X in(A,B,C,D,F));m=b-a;e=m*v-u*u
- if e<=0:return z-w*w/m
- h=(m*x-u*w)/e;i=(w-h*u)/m
- return z-i*w-h*x
-k=10;d=0
-for j in range(10,n-10):
- if(q:=abs((C[n]-C[j])/(n-j)-C[j]/j))>d:d,k=q,j
-b=M(Y[:k]);p=max(Y)
-J=[M(Y[j:j+5])-M(Y[max(0,j-10):j])if 2<j<n-2 else 0 for j in range(n)]
-if d<.04 and p-b<.12 and max(J)<.04:E('no_change',None)
-j=10;e=1e99
-for q in range(10,n-10):
- if(r:=G(0,q)+G(q,n))<e:e,j=r,q
-r=j if J[j]>=.03 else k;u=T[r]
-B0=M(V)if(V:=[v for a,v in zip(T,Y)if u-25<=a<=u-10])else b
-s0=0
-while s0<n and T[s0]<u-25:s0+=1
-def X(s,t):
- return next((j for j in range(s,n-5)if M(Y[j:j+3])>t and M(Y[j+3:j+6])>t),None)
-o=X(s0,B0+.03)
-if o is None:o=r
-b=M(Y[:o])if o>=6 else b
-def Q(o):
- return 2<=n-o<=5 and T[-1]-(T[o-1]if o else 2*T[o])/2<7
-if Q(o):E('insufficient_data',None)
-def Z(o,b):
- P=Y[o:];h=max(1,len(P)//3);m=M(P[h:2*h]or P);l=M(W[-7:]);k=sorted(W[o:])[-2]
- if k-l>=.5*(k-b)and k-b>=.15:return'spike_recovery'
- if l-b>=.06:return'sustained_rise'if l-m>=.06 else'step_stable'
- return'no_change'
-l=Z(o,b)
-if l=='step_stable'and(a:=X(s0,b+.5*(M(Y[-7:])-b)))is not None and not Q(a):
- c=M(Y[:a])if a>=6 else b
- if Z(a,c)=='step_stable':o,b=a,c
-if l=='no_change'and p-b>=.15:
- j=max(range(n),key=Y.__getitem__)
- a=j
- while a>0 and Y[a-1]>b+.06:a-=1
- if a!=o and not Q(a):
-  c=M(Y[:a])if a>=6 else b
-  z=Z(a,c)
-  if z!='no_change':o,b,l=a,c,z
-E(l,T[o]if l!='no_change'else None)
+import json,os
+from math import log10
+from statistics import*
+M=median
+E=os.environ
+p=E.get('MAKEFUN_INPUT_DIR','/input')
+q=E.get('MAKEFUN_OUTPUT_DIR','/output')
+f=[x for x in os.listdir(p)if x.endswith('.in')][0]
+d=json.load(open(p+'/'+f))
+t=d['timestamps'];y=[log10(v)for v in d['values']]
+v=[M(y[max(0,k-1):k+2])for k in range(len(y))]
+s=sorted(v)
+g,c=max((s[i+1]-s[i],s[i])for i in range(len(s)-1))
+k=[a>c for a in v]if g>.15 else[1]*len(y)
+ta=[a for a,b in zip(t,k)if b];ys=[a for a,b in zip(v,k)if b];yr=[a for a,b in zip(y,k)if b]
+n=len(ta)
+L='insufficient_data';O=None
+if n>=15 and ta[-1]-ta[0]>=14:
+ B=[M(ys[j:j+5])for j in range(0,n,5)];T=[ta[j]for j in range(0,n,5)];m=len(B);b=M(B[:3])
+ D=None
+ for j in range(2,m-1):
+  if B[j]>b+.06 and B[j+1]>b+.06:D=j;break
+ def C(o):
+  P=ta[o-1]if o else ta[o]
+  return 2<=n-o<=5 and ta[-1]-(P+ta[o])/2<7
+ def H(o,w):
+  a=ys[o:];h=max(1,len(a)//3);d=M(a[h:2*h]or a);l=M(yr[-7:]);r=yr[o:];z=sorted(r);u=max(z[-2]if len(z)>1 else z[-1],max(a))
+  if u-l>=.5*(u-w) and u-w>=.15:return'spike_recovery'
+  if l-w>=.06:return'sustained_rise' if l-d>=.06 else'step_stable'
+  return'no_change'
+ def X(a,h):
+  for j in range(a,n-5):
+   if M(ys[j:j+3])>h and M(ys[j+3:j+6])>h:return j
+ if D is None:
+  L='no_change'
+  if max(ys)-b>=.15:
+   j=max(range(n),key=lambda i:ys[i]);a=j
+   while a>0 and ys[a-1]>b+.06:a-=1
+   if a:
+    if C(a):L='insufficient_data'
+    else:
+     w=M(ys[:a])if a>=6 else b
+     if H(a,w)=='spike_recovery':L='spike_recovery';O=ta[a]
+ else:
+  S=lambda n,T,Q,Y,W,V:V-Y*Y/n-(W-T*Y/n)**2/(Q-T*T/n)
+  A=sum(T);Q=sum(x*x for x in T);Y=sum(B);W=sum(a*c for a,c in zip(T,B));V=sum(c*c for c in B)
+  a=c=d=e=z=0;h=0;r=0;Z=1e99
+  for j in range(m):
+   if 3<=j<m-2:
+    s=S(h,a,c,d,e,z)+S(m-h,A-a,Q-c,Y-d,W-e,V-z)
+    if s<Z:Z=s;r=j
+   x=T[j];g=B[j];a+=x;c+=x*x;d+=g;e+=x*g;z+=g*g;h+=1
+  R=T[r]
+  w=[u for u2,u in zip(ta,ys) if R-25<=u2<=R-10]
+  l=M(w)if w else b
+  j0=0
+  while j0<n and ta[j0]<R-25:j0+=1
+  o=X(j0,l+.03)
+  if o is None:o=r*5
+  w2=M(ys[:o])if o>=6 else b
+  if C(o):L='insufficient_data'
+  else:
+   L=H(o,w2)
+   if L=='step_stable':
+    l2=M(ys[-7:]);h2=w2+.5*(l2-w2);a2=X(j0,h2)
+    if a2 is not None and not C(a2):
+     w3=M(ys[:a2])if a2>=6 else b
+     if H(a2,w3)=='step_stable':o=a2;w2=w3
+   O=ta[o] if L!='no_change' else None
+json.dump({'label':L,'onset_time':O},open(q+'/'+f[:-3]+'.out','w'))
